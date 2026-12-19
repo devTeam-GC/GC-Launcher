@@ -162,13 +162,34 @@ void LaunchProfile::applyMods(const QList<LibraryPtr>& mods)
 
 void LaunchProfile::applyCompatibleJavaMajors(QList<int>& javaMajor)
 {
+    int javaMajorMin = 25;
+    for (int i = 0; i < javaMajor.size(); ++i) {
+        if (javaMajorMin > javaMajor[i]) {
+            javaMajorMin = javaMajor[i];
+        }
+    }
+
     m_compatibleJavaMajors.append(javaMajor);
+
+    if (!javaMajor.contains(25) && javaMajorMin > 8) {
+        m_compatibleJavaMajors.append(25);
+    }
 }
 
 void LaunchProfile::applyCompatibleJavaName(QString javaName)
 {
-    if (!javaName.isEmpty())
-        m_compatibleJavaName = javaName;
+    if (javaName.isEmpty())
+        return;
+
+    if (javaName == "java-runtime-alpha" ||  // Java 16
+        javaName == "java-runtime-beta" ||   // Java 17
+        javaName == "java-runtime-gamma" ||  // Java 17
+        javaName == "java-runtime-delta")    // Java 21
+    {
+        javaName = "java-runtime-epsilon";  // Java 25
+    }
+
+    m_compatibleJavaName = javaName;
 }
 
 void LaunchProfile::applyLibrary(LibraryPtr library, const RuntimeContext& runtimeContext)

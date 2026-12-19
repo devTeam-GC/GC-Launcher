@@ -244,17 +244,17 @@ QList<BasePage*> NewInstanceDialog::getPages()
 
     m_importPage = new ImportPage(this);
 
-    pages.append(new CustomPage(this));
     pages.append(m_importPage);
-    pages.append(new AtlPage(this));
+    // pages.append(new AtlPage(this));
     if (APPLICATION->capabilities() & Application::SupportsFlame) {
         pages.append(new FlamePage(this));
     }
-    pages.append(new FtbPage(this));
-    pages.append(new LegacyFTB::Page(this));
-    pages.append(new FTBImportAPP::ImportFTBPage(this));
+    // pages.append(new FtbPage(this));
+    // pages.append(new LegacyFTB::Page(this));
+    // pages.append(new FTBImportAPP::ImportFTBPage(this));
     pages.append(new ModrinthPage(this));
-    pages.append(new TechnicPage(this));
+    // pages.append(new TechnicPage(this));
+    pages.append(new CustomPage(this));
 
     return pages;
 }

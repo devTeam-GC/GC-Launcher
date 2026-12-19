@@ -151,6 +151,10 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 {
     ui->setupUi(this);
 
+    // Hide optional toolbars by default. A saved MainWindowState restored later can override this.
+    ui->instanceToolBar->hide();
+    ui->newsToolBar->hide();
+
     setWindowIcon(APPLICATION->logo());
     setWindowTitle(APPLICATION->applicationDisplayName());
 #ifndef QT_NO_ACCESSIBILITY
@@ -431,32 +435,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
     retranslateUi();
 
-    QMessageBox deprecationNotice;
-    deprecationNotice.setWindowTitle(tr("Deprecation Notice - Поддержка прекращена"));
-
-    const auto englishText =
-        tr("<b>PineconeMC is discontinued.</b> This is the last version of the launcher, no more updates are planned (except for critical "
-           "security fixes).<br>"
-           "You can switch to Freesm Launcher, an alternative Prism fork with identical support for Ely.by accounts, and with "
-           "automatic data migration from PineconeMC.<br>"
-           "Thank you for using PineconeMC.");
-    const auto russianText =
-        tr("<b>Поддержка PineconeMC прекращена.</b> Это самая последняя версия лаунчера, новые обновления в дальнейшем не планируются (за "
-           "исключением критических исправлений безопасности).<br>"
-           "Вы можете перейти на Freesm Launcher, альтернативный форк Prism имеющий такую же поддержку аккаунтов Ely.by, с поддержкой "
-           "миграции "
-           "данных из PineconeMC.<br>"
-           "Спасибо за использование PineconeMC.");
-
-    deprecationNotice.setText(englishText + "<br><br>" + russianText);
-    deprecationNotice.setIcon(QMessageBox::Icon::Warning);
-    deprecationNotice.addButton(QMessageBox::StandardButton::Ignore);
-
-    auto* freesmButton = deprecationNotice.addButton("Freesm Launcher Website", QMessageBox::ButtonRole::ActionRole);
-    deprecationNotice.setDefaultButton(freesmButton);
-    connect(freesmButton, &QPushButton::clicked, this, [] { DesktopServices::openUrl(QUrl("https://freesmlauncher.org")); });
-
-    deprecationNotice.exec();
 }
 
 // macOS always has a native menu bar, so these fixes are not applicable
@@ -624,7 +602,7 @@ void MainWindow::updateMainToolBar()
 {
     ui->menuBar->setVisible(APPLICATION->settings()->get("MenuBarInsteadOfToolBar").toBool());
     ui->mainToolBar->setVisible(ui->menuBar->isNativeMenuBar() || !APPLICATION->settings()->get("MenuBarInsteadOfToolBar").toBool());
-    ui->actionCAT->setVisible(APPLICATION->settings()->get("CatButtonVisible").toBool());
+    ui->actionCAT->setVisible(false);
 }
 
 void MainWindow::updateLaunchButton()
@@ -877,7 +855,7 @@ void MainWindow::updateCatState()
         catVisible = false;
     }
 
-    ui->actionCAT->setVisible(catEnabled);
+    ui->actionCAT->setVisible(false);
     ui->actionCAT->setChecked(catVisible);
     setCatBackground(catVisible);
 }
