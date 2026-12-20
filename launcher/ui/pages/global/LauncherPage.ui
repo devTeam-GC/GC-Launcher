@@ -186,6 +186,32 @@
         </widget>
        </item>
        <item>
+        <widget class="QGroupBox" name="urlProtocolBox">
+         <property name="title">
+          <string>URL Protocols</string>
+         </property>
+         <layout class="QVBoxLayout" name="urlProtocolLayout">
+          <item>
+           <widget class="QLabel" name="urlProtocolDescriptionLabel">
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+            <property name="text">
+             <string>Register this launcher to open CurseForge, Modrinth, Prism Launcher, and launcher-specific links. This replaces the current handler for these URL schemes.</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QPushButton" name="registerUrlHandlersButton">
+            <property name="text">
+             <string>Register URL handlers</string>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
         <widget class="QGroupBox" name="updateSettingsBox">
          <property name="title">
           <string>Updater</string>

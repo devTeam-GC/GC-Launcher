@@ -57,6 +57,10 @@
 
 #include <QApplication>
 #include <QProcess>
+#include <QPushButton>
+#include <QSaveFile>
+#include <QSettings>
+#include <QStandardPaths>
 
 // FIXME: possibly move elsewhere
 enum InstSortMode {
@@ -79,6 +83,11 @@ LauncherPage::LauncherPage(QWidget* parent) : QWidget(parent), ui(new Ui::Launch
     loadSettings();
 
     ui->updateSettingsBox->setHidden(!APPLICATION->updater());
+
+#if !defined(Q_OS_WIN) && !defined(Q_OS_LINUX)
+    ui->urlProtocolBox->hide();
+#endif
+    connect(ui->registerUrlHandlersButton, &QPushButton::clicked, this, &LauncherPage::on_registerUrlHandlersButton_clicked);
 }
 
 LauncherPage::~LauncherPage()
@@ -228,6 +237,109 @@ void LauncherPage::on_skinsDirBrowseBtn_clicked()
 void LauncherPage::on_metadataEnableBtn_clicked()
 {
     ui->metadataWarningLabel->setHidden(ui->metadataEnableBtn->isChecked());
+}
+
+void LauncherPage::on_registerUrlHandlersButton_clicked()
+{
+    const QStringList schemes = {
+        QStringLiteral("curseforge"),
+        QStringLiteral("modrinth"),
+        QStringLiteral("prismlauncher"),
+        BuildConfig.LAUNCHER_APP_BINARY_NAME,
+    };
+    const QString executable = QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
+
+#if defined(Q_OS_WIN)
+    QSettings registry(QStringLiteral("HKEY_CURRENT_USER\\Software\\Classes"), QSettings::NativeFormat);
+    const QString command = QStringLiteral("\"%1\" \"%2\"").arg(executable, QStringLiteral("%1"));
+
+    for (const auto& scheme : schemes) {
+        registry.setValue(scheme + QStringLiteral("/URL Protocol"), QString());
+        registry.setValue(scheme + QStringLiteral("/shell/open/command/Default"), command);
+    }
+    registry.sync();
+    if (registry.status() != QSettings::NoError) {
+        QMessageBox::critical(this, tr("URL handler registration failed"),
+                              tr("Windows could not save the URL handlers in the current user's registry. No administrator privileges are required; check that your user profile is writable."));
+        return;
+    }
+#elif defined(Q_OS_LINUX)
+    const QString xdgMime = QStandardPaths::findExecutable(QStringLiteral("xdg-mime"));
+    if (xdgMime.isEmpty()) {
+        QMessageBox::critical(this, tr("URL handler registration failed"),
+                              tr("Could not find xdg-mime. Install the desktop environment's xdg-utils package and try again."));
+        return;
+    }
+
+    QString dataLocation = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
+    if (dataLocation.isEmpty())
+        dataLocation = QDir::homePath() + QStringLiteral("/.local/share");
+    const QString applicationsDir = QDir(dataLocation).filePath(QStringLiteral("applications"));
+    if (!QDir().mkpath(applicationsDir)) {
+        QMessageBox::critical(this, tr("URL handler registration failed"),
+                              tr("Could not create the user applications directory: %1").arg(applicationsDir));
+        return;
+    }
+
+    // Desktop Entry Exec quoting: escape backslashes, quotes and literal percent signs.
+    QString desktopExec = executable;
+    desktopExec.replace(QStringLiteral("\\"), QStringLiteral("\\\\"));
+    desktopExec.replace(QStringLiteral("\""), QStringLiteral("\\\""));
+    desktopExec.replace(QStringLiteral("%"), QStringLiteral("%%"));
+
+    QString mimeTypes;
+    for (const auto& scheme : schemes)
+        mimeTypes += QStringLiteral("x-scheme-handler/%1;").arg(scheme);
+
+    const QString desktopFileName = BuildConfig.LAUNCHER_APP_BINARY_NAME + QStringLiteral("-url-handler.desktop");
+    const QString desktopFilePath = QDir(applicationsDir).filePath(desktopFileName);
+    const QByteArray desktopEntry = QStringLiteral(
+        "[Desktop Entry]\n"
+        "Version=1.0\n"
+        "Type=Application\n"
+        "Name=%1 URL Handler\n"
+        "Comment=Open links with %1\n"
+        "Exec=\"%2\" %u\n"
+        "Terminal=false\n"
+        "NoDisplay=true\n"
+        "MimeType=%3\n")
+        .arg(BuildConfig.LAUNCHER_DISPLAYNAME, desktopExec, mimeTypes)
+        .toUtf8();
+
+    QSaveFile desktopFile(desktopFilePath);
+    if (!desktopFile.open(QIODevice::WriteOnly) || desktopFile.write(desktopEntry) != desktopEntry.size() || !desktopFile.commit()) {
+        QMessageBox::critical(this, tr("URL handler registration failed"),
+                              tr("Could not write the desktop entry: %1").arg(desktopFilePath));
+        return;
+    }
+
+    QStringList failedSchemes;
+    for (const auto& scheme : schemes) {
+        const QString mimeType = QStringLiteral("x-scheme-handler/%1").arg(scheme);
+        if (QProcess::execute(xdgMime, { QStringLiteral("default"), desktopFileName, mimeType }) != 0)
+            failedSchemes.append(scheme);
+    }
+
+    // Refresh the per-user MIME cache when the helper is available.
+    const QString updateDesktopDatabase = QStandardPaths::findExecutable(QStringLiteral("update-desktop-database"));
+    if (!updateDesktopDatabase.isEmpty())
+        QProcess::execute(updateDesktopDatabase, { applicationsDir });
+
+    if (!failedSchemes.isEmpty()) {
+        QMessageBox::warning(this, tr("URL handler registration incomplete"),
+                             tr("The desktop entry was written, but these handlers could not be registered: %1\n\n"
+                                "Check your desktop environment and xdg-utils configuration.")
+                                 .arg(failedSchemes.join(QStringLiteral(", "))));
+        return;
+    }
+#else
+    Q_UNUSED(executable);
+    Q_UNUSED(schemes);
+    return;
+#endif
+
+    QMessageBox::information(this, tr("URL handlers registered"),
+                             tr("This launcher is now registered to open CurseForge, Modrinth, Prism Launcher, and launcher-specific links."));
 }
 
 void LauncherPage::applySettings()

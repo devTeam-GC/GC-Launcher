@@ -79,6 +79,7 @@ class LauncherPage : public QWidget, public BasePage {
     void on_templateDirBrowseBtn_clicked();
     void on_skinsDirBrowseBtn_clicked();
     void on_metadataEnableBtn_clicked();
+    void on_registerUrlHandlersButton_clicked();
 
    private:
     Ui::LauncherPage* ui;
