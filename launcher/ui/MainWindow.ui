@@ -184,19 +184,9 @@
      <bool>true</bool>
     </property>
     <addaction name="actionViewLauncherRootFolder"/>
-    <addaction name="actionViewLogsFolder"/>
-    <addaction name="separator"/>
     <addaction name="actionViewInstanceFolder"/>
-    <addaction name="actionViewTemplateFolder"/>
-    <addaction name="actionViewIconsFolder"/>
-    <addaction name="actionViewCentralModsFolder"/>
-    <addaction name="actionViewSkinsFolder"/>
-    <addaction name="actionViewJavaFolder"/>
-
-    <addaction name="separator"/>
     <addaction name="actionViewWidgetThemeFolder"/>
     <addaction name="actionViewIconThemeFolder"/>
-    <addaction name="actionViewCatPackFolder"/>
    </widget>
    <widget class="QMenu" name="accountsMenu">
     <property name="title">

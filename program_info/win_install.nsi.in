@@ -440,7 +440,7 @@ Section "Start Menu Shortcut" SM_SHORTCUTS
 
 SectionEnd
 
-Section /o "Desktop Shortcut" DESKTOP_SHORTCUTS
+Section "Desktop Shortcut" DESKTOP_SHORTCUTS
 
   CreateShortcut "$DESKTOP\@Launcher_DisplayName@.lnk" "$INSTDIR\@Launcher_APP_BINARY_NAME@.exe" "" "$INSTDIR\@Launcher_APP_BINARY_NAME@.exe" 0
 
