@@ -39,9 +39,9 @@
       </property>
       <layout class="QVBoxLayout" name="verticalLayout">
        <item>
-        <widget class="QGroupBox" name="groupBox_pinecone">
+        <widget class="QGroupBox" name="groupBox_gcLauncher">
          <property name="title">
-          <string>PineconeMC</string>
+          <string>GC Launcher services</string>
          </property>
          <layout class="QVBoxLayout" name="verticalLayout_9">
           <item>
@@ -62,7 +62,7 @@
                </sizepolicy>
               </property>
               <property name="text">
-               <string>Set servers to pineconemc.ru</string>
+               <string>Use primary server endpoints</string>
               </property>
              </widget>
             </item>
@@ -75,7 +75,7 @@
                </sizepolicy>
               </property>
               <property name="text">
-               <string>Set servers to GitHub</string>
+               <string>Use fallback server endpoints</string>
               </property>
              </widget>
             </item>

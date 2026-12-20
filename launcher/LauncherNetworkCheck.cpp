@@ -16,13 +16,13 @@
  *  along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include "PineconeNetworkCheck.h"
+#include "LauncherNetworkCheck.h"
 
 #include "Application.h"
 #include "net/HttpMetaCache.h"
 #include "settings/SettingsObject.h"
 
-PineconeNetworkCheck::PineconeNetworkCheck(QNetworkAccessManager* network)
+LauncherNetworkCheck::LauncherNetworkCheck(QNetworkAccessManager* network)
 {
     m_network = network;
 
@@ -34,6 +34,7 @@ PineconeNetworkCheck::PineconeNetworkCheck(QNetworkAccessManager* network)
         return;
     }
 
+    // These are the existing Pinecone service endpoints; replace them when GC Launcher has its own mirrors.
     static auto s_urlToResult = std::array{
         std::pair{ QUrl("https://pineconemc.ru"), Result::UsePrimary },
         std::pair{ QUrl("https://pineconemc.github.io"), Result::UseNewFallback },
@@ -44,7 +45,7 @@ PineconeNetworkCheck::PineconeNetworkCheck(QNetworkAccessManager* network)
     }
 }
 
-QMap<PineconeNetworkCheck::Result, QString> PineconeNetworkCheck::metaUrls()
+QMap<LauncherNetworkCheck::Result, QString> LauncherNetworkCheck::metaUrls()
 {
     return {
         { Result::UsePrimary, "" },
@@ -53,7 +54,7 @@ QMap<PineconeNetworkCheck::Result, QString> PineconeNetworkCheck::metaUrls()
     };
 }
 
-QMap<PineconeNetworkCheck::Result, QString> PineconeNetworkCheck::fmlLibsUrls()
+QMap<LauncherNetworkCheck::Result, QString> LauncherNetworkCheck::fmlLibsUrls()
 {
     return {
         { Result::UsePrimary, "" },
@@ -62,7 +63,7 @@ QMap<PineconeNetworkCheck::Result, QString> PineconeNetworkCheck::fmlLibsUrls()
     };
 }
 
-QMap<PineconeNetworkCheck::Result, QString> PineconeNetworkCheck::newsUrls()
+QMap<LauncherNetworkCheck::Result, QString> LauncherNetworkCheck::newsUrls()
 {
     return {
         { Result::UsePrimary, "" },
@@ -70,7 +71,7 @@ QMap<PineconeNetworkCheck::Result, QString> PineconeNetworkCheck::newsUrls()
     };
 }
 
-QMap<PineconeNetworkCheck::Result, QString> PineconeNetworkCheck::translationsUrls()
+QMap<LauncherNetworkCheck::Result, QString> LauncherNetworkCheck::translationsUrls()
 {
     return {
         { Result::UsePrimary, "" },
@@ -79,17 +80,17 @@ QMap<PineconeNetworkCheck::Result, QString> PineconeNetworkCheck::translationsUr
     };
 }
 
-QString PineconeNetworkCheck::activeMetaUrl(const QString& defaultValue) const
+QString LauncherNetworkCheck::activeMetaUrl(const QString& defaultValue) const
 {
     return metaUrls().value(m_result, defaultValue);
 }
 
-QString PineconeNetworkCheck::activeFmlLibsUrl(const QString& defaultValue) const
+QString LauncherNetworkCheck::activeFmlLibsUrl(const QString& defaultValue) const
 {
     return fmlLibsUrls().value(m_result, defaultValue);
 }
 
-void PineconeNetworkCheck::launchRequest(const QUrl& url, Result ifSuccess)
+void LauncherNetworkCheck::launchRequest(const QUrl& url, Result ifSuccess)
 {
     QNetworkRequest request(url);
     request.setTransferTimeout(std::chrono::seconds(3));
@@ -97,26 +98,26 @@ void PineconeNetworkCheck::launchRequest(const QUrl& url, Result ifSuccess)
     auto* reply = m_network->head(request);
     m_pendingRequests++;
 
-    qInfo() << "[PineconeNetworkCheck] Checking" << url;
+    qInfo() << "[LauncherNetworkCheck] Checking" << url;
     connect(reply, &QNetworkReply::finished, this, [this, reply, ifSuccess] {
         m_pendingRequests--;
 
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-        qInfo() << "[PineconeNetworkCheck]" << reply->url() << "result:" << reply->error() << status;
+        qInfo() << "[LauncherNetworkCheck]" << reply->url() << "result:" << reply->error() << status;
         if (reply->error() == QNetworkReply::NoError && status < 400 && ifSuccess < m_result) {
             m_result = ifSuccess;
         }
         reply->deleteLater();
 
         if (!m_finished && (m_pendingRequests == 0 || m_result == Result::UsePrimary)) {
-            qInfo() << "[PineconeNetworkCheck] Final result:" << m_result;
+            qInfo() << "[LauncherNetworkCheck] Final result:" << m_result;
             finished();
             m_finished = true;
         }
     });
 }
 
-bool PineconeNetworkCheck::handleUrlOverride(const QString& overrideName, const QMap<Result, QString>& urlMap) const
+bool LauncherNetworkCheck::handleUrlOverride(const QString& overrideName, const QMap<Result, QString>& urlMap) const
 {
     if (!urlMap.contains(m_result)) {
         return false;
@@ -133,20 +134,20 @@ bool PineconeNetworkCheck::handleUrlOverride(const QString& overrideName, const 
     }
 
     settings->set(overrideName, newOverride);
-    qInfo() << "[PineconeNetworkCheck] Updated setting" << overrideName << "to" << newOverride;
+    qInfo() << "[LauncherNetworkCheck] Updated setting" << overrideName << "to" << newOverride;
     return true;
 }
 
-void PineconeNetworkCheck::finished(bool ignoreAutoServers)
+void LauncherNetworkCheck::finished(bool ignoreAutoServers)
 {
-    if (!ignoreAutoServers && !APPLICATION->settings()->get("PineconeAutoServers").toBool()) {
-        qInfo() << "[PineconeNetworkCheck] Automatic server switching is disabled";
+    if (!ignoreAutoServers && !APPLICATION->settings()->get("AutoSwitchServers").toBool()) {
+        qInfo() << "[LauncherNetworkCheck] Automatic server switching is disabled";
         return;
     }
 
     if (handleUrlOverride("MetaURLOverride", metaUrls())) {
         if (!APPLICATION->metacache()->softEvict()) {
-            qWarning() << "[PineconeNetworkCheck] Could not evict metacache during automatic meta switch";
+            qWarning() << "[LauncherNetworkCheck] Could not evict metacache during automatic meta switch";
         }
         APPLICATION->metacache()->SaveNow();
     }

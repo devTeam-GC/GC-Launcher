@@ -128,7 +128,7 @@
 #include <DesktopServices.h>
 #include <FileSystem.h>
 #include <LocalPeer.h>
-#include <PineconeNetworkCheck.h>
+#include <LauncherNetworkCheck.h>
 
 #include <stdlib.h>
 #include "SysInfo.h"
@@ -297,6 +297,17 @@ std::tuple<QDateTime, QString, QString, QString, QString> readLockFile(const QSt
     }
     return std::make_tuple(timestamp, from, to, target, dataPath);
 }
+
+// A bare registered protocol URL only asks the launcher to open; it is not an import target.
+bool isProtocolActivationUrl(const QUrl& url)
+{
+    const auto scheme = url.scheme().toLower();
+    const bool isLauncherScheme = scheme == QStringLiteral("prismlauncher") ||
+                                  scheme == BuildConfig.LAUNCHER_APP_BINARY_NAME.toLower() ||
+                                  scheme == QStringLiteral("curseforge") || scheme == QStringLiteral("modrinth");
+    return isLauncherScheme && url.host().isEmpty() && (url.path().isEmpty() || url.path() == QStringLiteral("/")) &&
+           !url.hasQuery() && !url.hasFragment();
+}
 }  // namespace
 
 Application::Application(int& argc, char** argv) : QApplication(argc, argv)
@@ -352,13 +363,20 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     m_instanceIdToShowWindowOf = parser.value("show");
     m_showMainWindow = parser.isSet("show-window");
 
+    auto appendImportUrl = [this](const QString& rawUrl) {
+        const auto url = normalizeImportUrl(rawUrl);
+        if (!isProtocolActivationUrl(url)) {
+            m_urlsToImport.append(url);
+        }
+    };
+
     for (const auto& url : parser.values("import")) {
-        m_urlsToImport.append(normalizeImportUrl(url));
+        appendImportUrl(url);
     }
 
     // treat unspecified positional arguments as import urls
     for (const auto& url : parser.positionalArguments()) {
-        m_urlsToImport.append(normalizeImportUrl(url));
+        appendImportUrl(url);
     }
 
     // error if --launch is missing with --server or --profile
@@ -590,9 +608,30 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     }
 
     {
-        auto migrated = handleDataMigration(
-            dataPath, FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), "../../PolyMC"), "PolyMC",
-            "polymc.cfg");
+        // Preserve user data from the previous ElyPrismLauncher/PineconeMC identity.
+        // Compute the old location using Qt itself so platform-specific AppDataLocation rules
+        // (Windows, macOS and Linux) are respected.
+        const auto currentOrganizationName = organizationName();
+        const auto currentOrganizationDomain = organizationDomain();
+        const auto currentApplicationName = applicationName();
+        setOrganizationName("ElyPrismLauncher");
+        setOrganizationDomain("pineconemc.ru");
+        setApplicationName("ElyPrismLauncher");
+        const auto legacyAppDataLocation = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        setOrganizationName(currentOrganizationName);
+        setOrganizationDomain(currentOrganizationDomain);
+        setApplicationName(currentApplicationName);
+        const auto legacyDataPath = QDir(FS::PathCombine(legacyAppDataLocation, "..")).absolutePath();
+        auto migrated = handleDataMigration(dataPath, legacyDataPath, "PineconeMC", "pineconemc.cfg");
+        if (!migrated) {
+            // Some older ElyPrismLauncher builds used this config filename instead.
+            migrated = handleDataMigration(dataPath, legacyDataPath, "PineconeMC", "elyprismlauncher.cfg");
+        }
+        if (!migrated) {
+            migrated = handleDataMigration(
+                dataPath, FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), "../../PolyMC"), "PolyMC",
+                "polymc.cfg");
+        }
         if (!migrated) {
             migrated = handleDataMigration(
                 dataPath, FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), "../../multimc"), "MultiMC",
@@ -652,9 +691,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
     // Initialize application settings
     {
-        // Provide a fallback for migration from PolyMC
-        m_settings.reset(
-            new INISettingsObject({ BuildConfig.LAUNCHER_CONFIGFILE, "elyprismlauncher.cfg", "prismlauncher.cfg", "polymc.cfg", "multimc.cfg" }, this));
+        // Provide fallbacks for migrating settings from previous launcher identities.
+        m_settings.reset(new INISettingsObject(
+            { BuildConfig.LAUNCHER_CONFIGFILE, "pineconemc.cfg", "elyprismlauncher.cfg", "prismlauncher.cfg", "polymc.cfg", "multimc.cfg" }, this));
 
         // Theming
         m_settings->registerSetting("IconTheme", QString());
@@ -908,7 +947,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             resetIfInvalid(m_settings->registerSetting("LegacyFMLLibsURLOverride", "").get());
         }
 
-        m_settings->registerSetting("PineconeAutoServers", true);
+        // Keep the previous setting name as an alias so existing user preferences survive rebranding.
+        m_settings->registerSetting({ "AutoSwitchServers", "PineconeAutoServers" }, true);
 
         m_settings->registerSetting("CloseAfterLaunch", false);
         m_settings->registerSetting("QuitAfterGameStop", false);
@@ -1076,8 +1116,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         qInfo() << "<> Translations loaded.";
     }
 
-    m_pineconeNetworkCheck = std::make_unique<PineconeNetworkCheck>(m_network.get());
-    connect(m_pineconeNetworkCheck.get(), &PineconeNetworkCheck::shouldReloadNews, this, &Application::shouldReloadNews);
+    m_launcherNetworkCheck = std::make_unique<LauncherNetworkCheck>(m_network.get());
+    connect(m_launcherNetworkCheck.get(), &LauncherNetworkCheck::shouldReloadNews, this, &Application::shouldReloadNews);
 
     // FIXME: what to do with these?
     m_profilers.insert("jprofiler", std::shared_ptr<BaseProfilerFactory>(new JProfilerFactory()));
@@ -1495,12 +1535,21 @@ void Application::messageReceived(const QByteArray& message)
     auto& command = received.command;
 
     if (status() != Initialized) {
-        bool isLoginAtempt = false;
-        if (command == "import") {
-            QString url = received.args["url"];
-            isLoginAtempt = !url.isEmpty() && normalizeImportUrl(url).scheme() == BuildConfig.LAUNCHER_APP_BINARY_NAME;
+        if (command == "activate") {
+            m_showMainWindow = true;
+            return;
         }
-        if (!isLoginAtempt) {
+        bool isLoginAttempt = false;
+        if (command == "import") {
+            const QString url = received.args["url"];
+            const auto normalizedUrl = url.isEmpty() ? QUrl() : normalizeImportUrl(url);
+            if (isProtocolActivationUrl(normalizedUrl)) {
+                m_showMainWindow = true;
+                return;
+            }
+            isLoginAttempt = !url.isEmpty() && normalizedUrl.scheme() == BuildConfig.LAUNCHER_APP_BINARY_NAME;
+        }
+        if (!isLoginAttempt) {
             qDebug() << "Received message" << message << "while still initializing. It will be ignored.";
             return;
         }
@@ -1514,10 +1563,15 @@ void Application::messageReceived(const QByteArray& message)
             qWarning() << "Received" << command << "message without a zip path/URL.";
             return;
         }
+        const auto normalizedUrl = normalizeImportUrl(url);
+        if (isProtocolActivationUrl(normalizedUrl)) {
+            showMainWindow();
+            return;
+        }
         if (!m_mainWindow) {
             showMainWindow(false);
         }
-        m_mainWindow->processURLs({ normalizeImportUrl(url) });
+        m_mainWindow->processURLs({ normalizedUrl });
     } else if (command == "launch") {
         QString id = received.args["id"];
         QString server = received.args["server"];

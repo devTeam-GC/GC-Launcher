@@ -1026,12 +1026,17 @@ void PrismUpdaterApp::backupAppDir()
     }
 
     if (fileList.isEmpty()) {
+        // These legacy names identify files from previous ElyPrismLauncher/PineconeMC installs.
+        // Keep them so upgrades can back up the old installation contents.
         // best guess
         if (BuildConfig.BUILD_ARTIFACT.toLower().contains("linux")) {
             fileList.append({ "ElyPrismLauncher", "bin", "share", "lib" });
         } else {  // windows by process of elimination
             fileList.append({
                 "jars",
+                "pineconemc.exe",
+                "pineconemc_filelink.exe",
+                "pineconemc_updater.exe",
                 "elyprismlauncher.exe",
                 "elyprismlauncher_filelink.exe",
                 "elyprismlauncher_updater.exe",

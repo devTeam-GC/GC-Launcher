@@ -1,5 +1,5 @@
 name: Package for Windows
-description: Create a Windows package for PineconeMC
+description: Create a Windows package for GC Launcher
 
 inputs:
   version:
@@ -80,6 +80,7 @@ runs:
       uses: azure/artifact-signing-action@v2
       with:
         endpoint: https://eus.codesigning.azure.net/
+        # Existing Azure Trusted Signing resources; update after GC Launcher signing resources are provisioned.
         trusted-signing-account-name: PineconeMC
         certificate-profile-name: PineconeMC
         files-folder: ${{ github.workspace }}\install\
@@ -153,11 +154,12 @@ runs:
       uses: azure/artifact-signing-action@v2
       with:
         endpoint: https://eus.codesigning.azure.net/
+        # Existing Azure Trusted Signing resources; update after GC Launcher signing resources are provisioned.
         trusted-signing-account-name: PineconeMC
         certificate-profile-name: PineconeMC
 
         files: |
-          ${{ github.workspace }}\ElyPrismLauncher-Setup.exe
+          ${{ github.workspace }}\GC-Launcher-Setup.exe
 
         # recommended in https://github.com/Azure/artifact-signing-action#timestamping-1
         timestamp-rfc3161: 'http://timestamp.acs.microsoft.com'
@@ -178,17 +180,17 @@ runs:
     - name: Upload binary zip
       uses: actions/upload-artifact@v7
       with:
-        name: PineconeMC-${{ inputs.artifact-name }}-${{ inputs.version }}-${{ inputs.build-type }}
+        name: GC-Launcher-${{ inputs.artifact-name }}-${{ inputs.version }}-${{ inputs.build-type }}
         path: install/**
 
     - name: Upload portable zip
       uses: actions/upload-artifact@v7
       with:
-        name: PineconeMC-${{ inputs.artifact-name }}-Portable-${{ inputs.version }}-${{ inputs.build-type }}
+        name: GC-Launcher-${{ inputs.artifact-name }}-Portable-${{ inputs.version }}-${{ inputs.build-type }}
         path: install-portable/**
 
     - name: Upload installer
       uses: actions/upload-artifact@v7
       with:
-        name: PineconeMC-${{ inputs.artifact-name }}-Setup-${{ inputs.version }}-${{ inputs.build-type }}
-        path: PineconeMC-Setup.exe
+        name: GC-Launcher-${{ inputs.artifact-name }}-Setup-${{ inputs.version }}-${{ inputs.build-type }}
+        path: GC-Launcher-Setup.exe

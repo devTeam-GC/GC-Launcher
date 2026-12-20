@@ -437,18 +437,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
 }
 
-// macOS always has a native menu bar, so these fixes are not applicable
-// Other systems may or may not have a native menu bar (most do not - it seems like only Ubuntu Unity does)
-#ifndef Q_OS_MACOS
-void MainWindow::keyReleaseEvent(QKeyEvent* event)
-{
-    if (event->key() == Qt::Key_Alt && !APPLICATION->settings()->get("MenuBarInsteadOfToolBar").toBool())
-        ui->menuBar->setVisible(!ui->menuBar->isVisible());
-    else
-        QMainWindow::keyReleaseEvent(event);
-}
-#endif
-
 void MainWindow::retranslateUi()
 {
     if (m_selectedInstance) {
@@ -938,10 +926,57 @@ void MainWindow::on_actionAddInstance_triggered()
 
 void MainWindow::processURLs(QList<QUrl> urls)
 {
+    const auto activateForBareScheme = [this](const QUrl& url) {
+        const auto scheme = url.scheme().toLower();
+        const bool isActivationUrl = (scheme == QStringLiteral("prismlauncher") ||
+                                      scheme == BuildConfig.LAUNCHER_APP_BINARY_NAME.toLower() ||
+                                      scheme == QStringLiteral("curseforge") || scheme == QStringLiteral("modrinth")) &&
+                                     url.host().isEmpty() && (url.path().isEmpty() || url.path() == QStringLiteral("/")) &&
+                                     !url.hasQuery() && !url.hasFragment();
+        if (isActivationUrl) {
+            showNormal();
+            raise();
+            activateWindow();
+        }
+        return isActivationUrl;
+    };
+
+    // Import progress dialogs run nested event loops. Never re-enter URL processing from IPC.
+    if (m_processingUrls) {
+        for (const auto& url : urls) {
+            if (url.isEmpty() || url.toString().trimmed().isEmpty() || activateForBareScheme(url))
+                continue;
+
+            const auto key = url.toString(QUrl::FullyEncoded);
+            if (m_pendingUrlKeys.contains(key)) {
+                qDebug() << "Ignoring duplicate URL while it is already queued or processing:" << url;
+                continue;
+            }
+            m_pendingUrls.append(url);
+            m_pendingUrlKeys.insert(key);
+        }
+        return;
+    }
+
+    m_processingUrls = true;
     // NOTE: This loop only processes one dropped file!
     for (auto& url : urls) {
         if (url.isEmpty() || url.toString().trimmed().isEmpty())
             continue;
+        if (activateForBareScheme(url))
+            continue;
+
+        const auto key = url.toString(QUrl::FullyEncoded);
+        if (m_pendingUrlKeys.contains(key)) {
+            qDebug() << "Ignoring duplicate URL while it is already queued or processing:" << url;
+            continue;
+        }
+        m_pendingUrlKeys.insert(key);
+        struct PendingUrlKeyGuard {
+            QSet<QString>& keys;
+            QString key;
+            ~PendingUrlKeyGuard() { keys.remove(key); }
+        } pendingUrlKeyGuard{ m_pendingUrlKeys, key };
 
         qDebug() << "Processing" << url;
 
@@ -1198,6 +1233,24 @@ void MainWindow::processURLs(QList<QUrl> urls)
                 qDebug() << "Can't Identify" << localFileName << "Ignoring it.";
                 break;
         }
+    }
+
+    m_processingUrls = false;
+    if (!m_pendingUrls.isEmpty()) {
+        const auto queuedUrls = m_pendingUrls;
+        m_pendingUrls.clear();
+        // Keep the guard active until the queued batch starts, preserving order if more links arrive.
+        m_processingUrls = true;
+        QTimer::singleShot(0, this, [this, queuedUrls] {
+            auto urlsToProcess = queuedUrls;
+            urlsToProcess.append(m_pendingUrls);
+            m_pendingUrls.clear();
+            for (const auto& queuedUrl : urlsToProcess) {
+                m_pendingUrlKeys.remove(queuedUrl.toString(QUrl::FullyEncoded));
+            }
+            m_processingUrls = false;
+            processURLs(urlsToProcess);
+        });
     }
 }
 

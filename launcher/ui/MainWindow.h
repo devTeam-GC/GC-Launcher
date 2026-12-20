@@ -42,6 +42,7 @@
 
 #include <QMainWindow>
 #include <QProcess>
+#include <QSet>
 #include <QTimer>
 
 #include "minecraft/auth/MinecraftAccount.h"
@@ -214,10 +215,6 @@ class MainWindow : public QMainWindow {
 
     void lockToolbars(bool);
 
-#ifndef Q_OS_MACOS
-    void keyReleaseEvent(QKeyEvent* event) override;
-#endif
-
     void refreshCurrentInstance();
 
    private:
@@ -257,6 +254,11 @@ class MainWindow : public QMainWindow {
 
     MinecraftInstance* m_selectedInstance = nullptr;
     QString m_currentInstIcon;
+
+    // Import dialogs run nested event loops; queue incoming IPC URLs and suppress exact duplicates.
+    QList<QUrl> m_pendingUrls;
+    QSet<QString> m_pendingUrlKeys;
+    bool m_processingUrls = false;
 
     // managed by the application object
     Task* m_versionLoadTask = nullptr;

@@ -1,5 +1,5 @@
 name: Setup Dependencies
-description: Install and setup dependencies for building PineconeMC
+description: Install and setup dependencies for building GC Launcher
 
 inputs:
   build-type:
@@ -59,6 +59,7 @@ runs:
       with:
         variant: sccache
         create-symlink: ${{ runner.os != 'Windows' }}
+        max-size: 500M
         key: ${{ runner.os }}-${{ runner.arch }}-${{ inputs.artifact-name }}-sccache
 
     - name: Use ccache on debug builds

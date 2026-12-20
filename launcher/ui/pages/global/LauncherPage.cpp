@@ -339,7 +339,7 @@ void LauncherPage::on_registerUrlHandlersButton_clicked()
 #endif
 
     QMessageBox::information(this, tr("URL handlers registered"),
-                             tr("This launcher is now registered to open CurseForge, Modrinth, Prism Launcher, and launcher-specific links."));
+                             tr("GC Launcher is now registered to open CurseForge, Modrinth, legacy Prism Launcher links, and GC Launcher links."));
 }
 
 void LauncherPage::applySettings()

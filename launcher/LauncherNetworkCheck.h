@@ -20,15 +20,15 @@
 
 #include <QNetworkAccessManager>
 
-class PineconeNetworkCheck : public QObject {
+class LauncherNetworkCheck : public QObject {
     Q_OBJECT
 
    public:
     enum class Result : std::uint8_t { UsePrimary, UseNewFallback, Offline, UseFreesmLauncher };
     Q_ENUM(Result)
 
-    explicit PineconeNetworkCheck(QNetworkAccessManager* network);
-    ~PineconeNetworkCheck() override = default;
+    explicit LauncherNetworkCheck(QNetworkAccessManager* network);
+    ~LauncherNetworkCheck() override = default;
 
     static QMap<Result, QString> metaUrls();
     static QMap<Result, QString> fmlLibsUrls();

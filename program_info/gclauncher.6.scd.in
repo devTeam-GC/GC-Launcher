@@ -13,10 +13,10 @@
 
 # DESCRIPTION
 
-PineconeMC is a fork of Prism Launcher, a custom launcher for Minecraft that allows you to easily manage
+GC Launcher is based on Prism Launcher, a custom launcher for Minecraft that allows you to easily manage
 multiple installations of Minecraft at once, with integrated support for Ely.by accounts & skin system.
 
-PineconeMC is not endorsed by Prism Launcher or Ely.by.
+GC Launcher is not endorsed by Prism Launcher or Ely.by.
 
 # OPTIONS
 
@@ -30,7 +30,7 @@ PineconeMC is not endorsed by Prism Launcher or Ely.by.
 	Show the configuration window of the instance specified by INSTANCE_ID.
 
 *--alive*
-	Write a small 'live.check' file after Prism Launcher starts.
+	Write a small 'live.check' file after GC Launcher starts.
 
 *-h, --help*
 	Display help text and exit.
@@ -75,7 +75,7 @@ variables, besides other common Qt variables:
 
 GitHub: @Launcher_Git@
 
-Main website: https://@Launcher_Domain@
+Project repository: @Launcher_Git@
 
 # AUTHORS
 

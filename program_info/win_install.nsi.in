@@ -11,7 +11,7 @@ Name "@Launcher_DisplayName@"
 InstallDir "$LOCALAPPDATA\Programs\@Launcher_CommonName@"
 InstallDirRegKey HKCU "Software\@Launcher_CommonName@" "InstallDir"
 RequestExecutionLevel user
-OutFile "../PineconeMC-Setup.exe"
+OutFile "../GC-Launcher-Setup.exe"
 
 !define MUI_ICON "../@Launcher_Branding_ICO@"
 
@@ -371,6 +371,8 @@ Section "@Launcher_DisplayName@"
   SectionIn RO
 
   nsExec::Exec /TIMEOUT=2000 'TaskKill /IM @Launcher_APP_BINARY_NAME@.exe /F'
+  ; Stop legacy PineconeMC installations during upgrade/uninstall.
+  nsExec::Exec /TIMEOUT=2000 'TaskKill /IM pineconemc.exe /F'
   nsExec::Exec /TIMEOUT=2000 'TaskKill /IM elyprismlauncher.exe /F'
 
   SetOutPath $INSTDIR
@@ -472,6 +474,8 @@ SectionEnd
 Section "Uninstall"
 
   nsExec::Exec /TIMEOUT=2000 'TaskKill /IM @Launcher_APP_BINARY_NAME@.exe /F'
+  ; Stop legacy PineconeMC installations during upgrade/uninstall.
+  nsExec::Exec /TIMEOUT=2000 'TaskKill /IM pineconemc.exe /F'
   nsExec::Exec /TIMEOUT=2000 'TaskKill /IM elyprismlauncher.exe /F'
 
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\@Launcher_CommonName@"
@@ -480,6 +484,9 @@ Section "Uninstall"
   Delete $INSTDIR\@Launcher_APP_BINARY_NAME@.exe
   Delete $INSTDIR\@Launcher_APP_BINARY_NAME@_filelink.exe
   Delete $INSTDIR\@Launcher_APP_BINARY_NAME@_updater.exe
+  Delete $INSTDIR\pineconemc.exe
+  Delete $INSTDIR\pineconemc_filelink.exe
+  Delete $INSTDIR\pineconemc_updater.exe
   Delete $INSTDIR\elyprismlauncher.exe
   Delete $INSTDIR\elyprismlauncher_filelink.exe
   Delete $INSTDIR\elyprismlauncher_updater.exe

@@ -134,8 +134,8 @@ set(NET_SOURCES
     net/Request.h
     net/RPCSink.h
 
-    PineconeNetworkCheck.cpp
-    PineconeNetworkCheck.h
+    LauncherNetworkCheck.cpp
+    LauncherNetworkCheck.h
     net/flame/FetchFlameAPIKey.cpp
     net/flame/FetchFlameAPIKey.h
 )

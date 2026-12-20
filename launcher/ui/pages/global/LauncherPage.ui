@@ -197,7 +197,7 @@
              <bool>true</bool>
             </property>
             <property name="text">
-             <string>Register this launcher to open CurseForge, Modrinth, Prism Launcher, and launcher-specific links. This replaces the current handler for these URL schemes.</string>
+             <string>Register GC Launcher to open CurseForge, Modrinth, legacy Prism Launcher links, and GC Launcher links. This replaces the current handler for these URL schemes.</string>
             </property>
            </widget>
           </item>

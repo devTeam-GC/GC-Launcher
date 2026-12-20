@@ -51,7 +51,7 @@
 
 #include "minecraft/auth/MinecraftAccount.h"
 
-class PineconeNetworkCheck;
+class LauncherNetworkCheck;
 class LaunchController;
 class LocalPeer;
 class InstanceWindow;
@@ -199,7 +199,7 @@ class Application : public QApplication {
 
     static QUrl normalizeImportUrl(const QString& url);
 
-    PineconeNetworkCheck* pineconeNetworkCheck() const { return m_pineconeNetworkCheck.get(); }
+    LauncherNetworkCheck* launcherNetworkCheck() const { return m_launcherNetworkCheck.get(); }
 
    signals:
     void updateAllowedChanged(bool status);
@@ -290,7 +290,7 @@ class Application : public QApplication {
     // peer launcher instance connector - used to implement single instance launcher and signalling
     LocalPeer* m_peerInstance = nullptr;
 
-    std::unique_ptr<PineconeNetworkCheck> m_pineconeNetworkCheck;
+    std::unique_ptr<LauncherNetworkCheck> m_launcherNetworkCheck;
 
    public:
     QString m_detectedGLFWPath;
