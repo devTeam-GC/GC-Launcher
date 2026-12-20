@@ -96,7 +96,14 @@ runs:
         echo "QT_QPA_PLATFORMTHEME=xdgdesktopportal" >> "$INSTALL_APPIMAGE_DIR"/.env
         ln -s gc-launcher.metainfo.xml "$INSTALL_APPIMAGE_DIR"/share/metainfo/gc-launcher.appdata.xml
         ln -s share/applications/gc-launcher.desktop "$INSTALL_APPIMAGE_DIR"
-        ln -s share/icons/hicolor/256x256/apps/gc-launcher_256.png "$INSTALL_APPIMAGE_DIR"
+        # CMake installs the source gc-launcher_256.png as gc-launcher.png.
+        APPIMAGE_ICON="share/icons/hicolor/256x256/apps/gc-launcher.png"
+        if [[ ! -f "$INSTALL_APPIMAGE_DIR/$APPIMAGE_ICON" ]]; then
+          echo "::error::GC Launcher AppImage icon not found: $INSTALL_APPIMAGE_DIR/$APPIMAGE_ICON"
+          find "$INSTALL_APPIMAGE_DIR" -iname "gc-launcher*" -print
+          exit 1
+        fi
+        ln -s "$APPIMAGE_ICON" "$INSTALL_APPIMAGE_DIR/gc-launcher.png"
         mv "$INSTALL_APPIMAGE_DIR"/{sharun,AppRun}
         ls -la "$INSTALL_APPIMAGE_DIR"
 
