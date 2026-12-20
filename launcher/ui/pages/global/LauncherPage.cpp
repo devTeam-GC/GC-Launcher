@@ -57,7 +57,6 @@
 
 #include <QApplication>
 #include <QProcess>
-#include <QPushButton>
 #include <QSaveFile>
 #include <QSettings>
 #include <QStandardPaths>
@@ -87,7 +86,6 @@ LauncherPage::LauncherPage(QWidget* parent) : QWidget(parent), ui(new Ui::Launch
 #if !defined(Q_OS_WIN) && !defined(Q_OS_LINUX)
     ui->urlProtocolBox->hide();
 #endif
-    connect(ui->registerUrlHandlersButton, &QPushButton::clicked, this, &LauncherPage::on_registerUrlHandlersButton_clicked);
 }
 
 LauncherPage::~LauncherPage()

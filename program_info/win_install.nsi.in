@@ -12,6 +12,8 @@ InstallDir "$LOCALAPPDATA\Programs\@Launcher_CommonName@"
 InstallDirRegKey HKCU "Software\@Launcher_CommonName@" "InstallDir"
 RequestExecutionLevel user
 OutFile "../GC-Launcher-Setup.exe"
+; Close the installer automatically after successful installation.
+AutoCloseWindow true
 
 !define MUI_ICON "../@Launcher_Branding_ICO@"
 
@@ -26,8 +28,6 @@ OutFile "../GC-Launcher-Setup.exe"
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
-!define MUI_FINISHPAGE_RUN "$InstDir\@Launcher_APP_BINARY_NAME@.exe"
-!insertmacro MUI_PAGE_FINISH
 
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
@@ -522,6 +522,10 @@ SectionEnd
 ;--------------------------------
 
 ; Extra command line parameters
+
+Function .onInstSuccess
+  Exec '"$INSTDIR\@Launcher_APP_BINARY_NAME@.exe"'
+FunctionEnd
 
 Function .onInit
 ${GetParameters} $R0

@@ -696,8 +696,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             { BuildConfig.LAUNCHER_CONFIGFILE, "pineconemc.cfg", "elyprismlauncher.cfg", "prismlauncher.cfg", "polymc.cfg", "multimc.cfg" }, this));
 
         // Theming
-        m_settings->registerSetting("IconTheme", QString());
-        m_settings->registerSetting("ApplicationTheme", QString());
+        m_settings->registerSetting("IconTheme", QString("flat_white"));
+        m_settings->registerSetting("ApplicationTheme", QString("dark"));
         m_settings->registerSetting("BackgroundCat", QString("kitteh"));
         m_settings->registerSetting("CatButtonVisible", false);
 
