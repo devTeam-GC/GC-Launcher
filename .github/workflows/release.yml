@@ -50,8 +50,6 @@ jobs:
           mv GC-Launcher-*.AppImage.zsync/GC-Launcher-*-x86_64.AppImage.zsync GC-Launcher-Linux-x86_64.AppImage.zsync
           mv GC-Launcher-*.AppImage/GC-Launcher-*-aarch64.AppImage GC-Launcher-Linux-aarch64.AppImage
           mv GC-Launcher-*.AppImage.zsync/GC-Launcher-*-aarch64.AppImage.zsync GC-Launcher-Linux-aarch64.AppImage.zsync
-          mv GC-Launcher-macOS*/GC-Launcher.zip GC-Launcher-macOS-${{ env.VERSION }}.zip
-          mv GC-Launcher-macOS*/GC-Launcher.dmg GC-Launcher-macOS-${{ env.VERSION }}.dmg
 
           tar --exclude='.git' -czf GC-Launcher-${{ env.VERSION }}.tar.gz GC-Launcher-${{ env.VERSION }}
 
@@ -107,6 +105,4 @@ jobs:
             GC-Launcher-Windows-MSVC-${{ env.VERSION }}.zip
             GC-Launcher-Windows-MSVC-Portable-${{ env.VERSION }}.zip
             GC-Launcher-Windows-MSVC-Setup-${{ env.VERSION }}.exe
-            GC-Launcher-macOS-${{ env.VERSION }}.zip
-            GC-Launcher-macOS-${{ env.VERSION }}.dmg
             GC-Launcher-${{ env.VERSION }}.tar.gz
